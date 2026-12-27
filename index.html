@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlotDrop — One Piece Edition · Grand Line AI Clip Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101113'/%3E%3Crect x='8' y='4' width='16' height='24' rx='3' fill='none' stroke='%23ea9424' stroke-width='2.5'/%3E%3Cline x1='11' y1='23' x2='21' y2='23' stroke='%23ea9424' stroke-width='2.5'/%3E%3C/svg%3E" />
+  <meta name="description" content="Turn long videos into vertical 1080x1920 short clips locally with word-level transcription, LLM highlight picking, and ASS captions." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
+          <!-- Straw Hat + Grand Line Compass -->
+          <ellipse cx="16" cy="20" rx="13" ry="3.5" fill="#f5b82e" opacity="0.25" stroke="#f5b82e" stroke-width="1.6"/>
+          <path d="M8.5 19.2C8.5 13.8 11.8 9.5 16 9.5C20.2 9.5 23.5 13.8 23.5 19.2" fill="rgba(245,184,46,0.22)" stroke="#f5b82e" stroke-width="1.8"/>
+          <path d="M9.3 16.4H22.7" stroke="#e63946" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="25" cy="7" r="2.2" fill="#2dd4bf"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>PlotDrop</h1>
+        <span class="brand-sub">One Piece Edition · Grand Line AI Studio</span>
+      </div>
+    </div>
+
+    <div class="topbar-meta">
+      <span id="llm-status" class="status-note">Checking config…</span>
+      <button id="btn-toggle-sfx" class="btn btn-ghost btn-sm" type="button" title="Toggle One Piece Sound Effects">🔊 SFX On</button>
+      <button id="btn-view-settings" class="btn btn-ghost btn-sm" type="button">Settings</button>
+      <button id="btn-view-history" class="btn btn-ghost btn-sm" type="button">
+        History <span id="history-count" class="count-tag">0</span>
+      </button>
+      <button id="btn-view-exports" class="btn btn-ghost btn-sm" type="button">
+        Exports <span id="exports-count" class="count-tag">0</span>
+      </button>
+      <button id="btn-done-session" class="btn btn-danger-outline btn-sm hidden" type="button" title="Delete temporary video and audio files, keeping exports, presets, and history">
+        Done &amp; Clean Temp
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div id="global-error" class="banner banner-error hidden" role="alert">
+      <span id="global-error-text"></span>
+      <button id="btn-dismiss-error" class="btn-icon" type="button" aria-label="Dismiss error">&times;</button>
+    </div>
+
+    <div id="global-notice" class="banner banner-notice hidden" role="status">
+      <span id="global-notice-text"></span>
+      <button id="btn-dismiss-notice" class="btn-icon" type="button" aria-label="Dismiss notice">&times;</button>
+    </div>
+
+    <!-- View 1: Intake / New Video -->
+    <section id="view-intake" class="intake-section">
+      <div class="intake-intro">
+        <div class="hero-graphic" aria-hidden="true">
+          <svg viewBox="0 0 420 110" width="100%" height="110" fill="none">
+            <!-- Grand Line Calm Horizon + Straw Hat Compass + Waveforms -->
+            <rect x="1" y="1" width="418" height="108" rx="14" fill="rgba(13, 24, 44, 0.72)" stroke="rgba(245, 184, 46, 0.25)"/>
+            <path d="M16 82 Q 70 68, 124 80 T 232 78 T 340 82 T 404 74" stroke="#2dd4bf" stroke-width="2" opacity="0.55"/>
+            <path d="M16 90 Q 85 78, 150 88 T 280 86 T 404 84" stroke="#38bdf8" stroke-width="1.5" opacity="0.35"/>
+            <!-- Straw Hat Emblem -->
+            <ellipse cx="56" cy="52" rx="30" ry="7.5" fill="rgba(245, 184, 46, 0.18)" stroke="#f5b82e" stroke-width="2"/>
+            <path d="M36 49.5C36 35 44.5 24 56 24C67.5 24 76 35 76 49.5" fill="rgba(245, 184, 46, 0.22)" stroke="#f5b82e" stroke-width="2"/>
+            <path d="M38 42.5H74" stroke="#e63946" stroke-width="4.5" stroke-linecap="round"/>
+            <!-- Log Pose Wave Bars -->
+            <rect x="116" y="42" width="5" height="18" rx="2.5" fill="#38bdf8" opacity="0.8"/>
+            <rect x="127" y="30" width="5" height="36" rx="2.5" fill="#2dd4bf"/>
+            <rect x="138" y="22" width="5" height="48" rx="2.5" fill="#f5b82e"/>
+            <rect x="149" y="34" width="5" height="28" rx="2.5" fill="#e63946"/>
+            <rect x="160" y="26" width="5" height="42" rx="2.5" fill="#a855f7"/>
+            <rect x="171" y="38" width="5" height="22" rx="2.5" fill="#38bdf8" opacity="0.85"/>
+            <text x="196" y="39" fill="#f5b82e" font-size="11" font-family="JetBrains Mono, monospace" font-weight="600">PLOTDROP · ONE PIECE EDITION</text>
+            <text x="196" y="57" fill="#cbd5e1" font-size="12" font-family="Instrument Sans, sans-serif">Up to 1440p QHD · All Ratios · Smart Reframe</text>
+          </svg>
+        </div>
+        <h2 id="intake-hero-title">Chart the Grand Line of Content</h2>
+        <p id="intake-hero-desc">Drop any YouTube link, web URL, or local video. PlotDrop auto-checks 1440p → 1080p → 720p for peak clarity, transcribes every word, detects emotion categories, and exports across all aspect ratios.</p>
+        <div class="hero-feature-grid">
+          <div class="hero-feat"><strong>Up to 1440p QHD</strong><span>Auto-falls back 1440p → 1080p → 720p</span></div>
+          <div class="hero-feat"><strong>All Ratios &amp; Sources</strong><span>16:9 Default, 9:16, 1:1, 4:5, Original</span></div>
+          <div class="hero-feat"><strong>Full Content Engine</strong><span>Hook, Viral, Sentiment &amp; Retention Curve</span></div>
+          <div class="hero-feat"><strong>One Piece Edition</strong><span>Grand Line SFX, Auto-Reframe &amp; SRT/VTT</span></div>
+        </div>
+      </div>
+
+      <div class="intake-surface">
+        <div class="source-tabs" role="tablist" aria-label="Video source">
+          <button id="tab-url" class="tab-btn active" role="tab" aria-selected="true" type="button">Video Link</button>
+          <button id="tab-upload" class="tab-btn" role="tab" aria-selected="false" type="button">Choose File</button>
+          <button id="tab-local-path" class="tab-btn" role="tab" aria-selected="false" type="button">Local File Path</button>
+        </div>
+
+        <form id="form-start-job" class="intake-form">
+          <div class="mode-row" role="radiogroup" aria-label="Processing mode">
+            <button id="mode-clips" class="mode-btn active" type="button" role="radio" aria-checked="true">
+              <span class="mode-title">Pick Best Clips (All Ratios)</span>
+              <span class="mode-desc">Categorize moments &amp; export 9:16, 16:9, 1:1, 4:5, or Original</span>
+            </button>
+            <button id="mode-captions-only" class="mode-btn" type="button" role="radio" aria-checked="false">
+              <span class="mode-title">Captions Only</span>
+              <span class="mode-desc">Whole video, original length &amp; aspect, skip clip picking</span>
+            </button>
+          </div>
+
+          <div id="panel-url" class="source-panel">
+            <div class="url-quality-grid">
+              <div>
+                <label for="input-url">Video URL</label>
+                <input id="input-url" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" />
+              </div>
+              <div>
+                <label for="input-quality">Download Quality</label>
+                <select id="input-quality">
+                  <option value="720" selected>720p HD (Fast)</option>
+                  <option value="1080">1080p Full HD</option>
+                  <option value="1440">1440p QHD (Max)</option>
+                  <option value="auto">Auto Best (1440p → 1080p → 720p)</option>
+                  <option value="480">480p Fastest</option>
+                </select>
+              </div>
+            </div>
+            <p class="field-hint">Downloads compact audio first so clips appear right away, while the selected video quality (720p / 1080p / 1440p) finishes downloading in the background into <code>data/temp/</code>.</p>
+          </div>
+
+          <div id="panel-upload" class="source-panel hidden">
+            <label for="input-file">Select a video from your computer</label>
+            <label class="file-drop" for="input-file">
+              <input id="input-file" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.m4v" />
+              <span id="file-drop-label">Click to choose a video file (MP4, MOV, MKV, WebM)</span>
+            </label>
+            <p class="field-hint">A temporary working copy is placed in <code>data/temp/</code>. Your original file is never modified or deleted.</p>
+          </div>
+
+          <div id="panel-local-path" class="source-panel hidden">
+            <label for="input-local-path">Path to video on this machine</label>
+            <input id="input-local-path" type="text" placeholder="/home/user/Videos/podcast.mp4" autocomplete="off" />
+            <p class="field-hint">Opened strictly read-only — never copied, modified, or deleted when you click Done.</p>
+          </div>
+
+          <div id="intake-options-row" class="intake-row">
+            <div class="field-group">
+              <label for="intake-preset">Preset</label>
+              <select id="intake-preset"></select>
+            </div>
+            <div id="group-min-sec" class="field-group">
+              <label for="input-min-sec">Min (s)</label>
+              <input id="input-min-sec" type="number" min="10" max="120" value="20" />
+            </div>
+            <div id="group-max-sec" class="field-group">
+              <label for="input-max-sec">Max (s)</label>
+              <input id="input-max-sec" type="number" min="15" max="180" value="60" />
+            </div>
+          </div>
+
+          <div class="intake-audio-grid" style="margin-bottom: 16px;">
+            <div class="field-group">
+              <label for="input-audio-lang">Audio Transcription Language</label>
+              <select id="input-audio-lang">
+                <option value="auto" selected>Auto Detect (English / Hindi)</option>
+                <option value="en">English (en)</option>
+                <option value="hi">Hindi (hi)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="input-audio-mode">Audio Processing Option</label>
+              <select id="input-audio-mode">
+                <option value="clear_voice" selected>Clear Voice (Studio Sound + Denoise)</option>
+                <option value="podcast_boost">Podcast Boost (+2dB + Loudnorm)</option>
+                <option value="standard">Standard Normalized Audio</option>
+                <option value="original">Original Raw Audio</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="input-logo-text">Video Logo / Watermark</label>
+              <input id="input-logo-text" type="text" value="PlotDrop" placeholder="Logo text (leave blank for none)" />
+            </div>
+          </div>
+
+          <div id="group-categories" class="field-group" style="margin-bottom: 16px;">
+            <label>Explore &amp; Select Categories (Content Analysis Guided)</label>
+            <div id="intake-categories" class="cat-picker">
+              <button type="button" class="cat-pill active" data-cat="All">All</button>
+              <button type="button" class="cat-pill" data-cat="Funny">Funny</button>
+              <button type="button" class="cat-pill" data-cat="Emotional">Emotional</button>
+              <button type="button" class="cat-pill" data-cat="Sad">Sad</button>
+              <button type="button" class="cat-pill" data-cat="Angry">Angry</button>
+              <button type="button" class="cat-pill" data-cat="Motivational">Motivational</button>
+              <button type="button" class="cat-pill" data-cat="Shocking">Shocking</button>
+              <button type="button" class="cat-pill" data-cat="Educational">Educational</button>
+              <button type="button" class="cat-pill" data-cat="Debate">Debate</button>
+              <button type="button" class="cat-pill" data-cat="Storytime">Storytime</button>
+              <button type="button" class="cat-pill" data-cat="Action">Action</button>
+              <button type="button" class="cat-pill" data-cat="Roast">Roast</button>
+              <button type="button" class="cat-pill" data-cat="Heartwarming">Heartwarming</button>
+              <button type="button" class="cat-pill" data-cat="Insightful">Insightful</button>
+            </div>
+          </div>
+
+          <div id="group-request" class="field-group" style="margin-bottom: 22px;">
+            <label for="input-request">Focus Request (optional)</label>
+            <input id="input-request" type="text" placeholder='e.g. "find the funny moments", "strongest contrarian takes"' />
+          </div>
+
+          <p id="captions-only-note" class="mode-note hidden">
+            Skips audio analysis and LLM clip picking — no LLM API key required unless you later click Generate for title &amp; hashtags.
+          </p>
+
+          <div class="intake-actions">
+            <button id="btn-start" class="btn btn-primary" type="submit">Set Sail &amp; Analyze Clips</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- View 2: Progress -->
+    <section id="view-progress" class="progress-section hidden">
+      <div class="progress-card">
+        <div class="progress-head">
+          <div>
+            <span class="eyebrow">Processing in Background</span>
+            <h2 id="progress-title">Preparing video…</h2>
+            <p id="progress-resources" class="meta-line" style="margin-top: 4px;">Using parallel background workers</p>
+          </div>
+          <div class="progress-stat-col">
+            <span id="progress-pct" class="mono-stat">0%</span>
+            <span id="progress-elapsed" class="elapsed-stat">00:00 elapsed</span>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <p id="progress-message" class="progress-msg">Starting pipeline…</p>
+        <div id="worker-board" class="worker-board"></div>
+        <div class="progress-footer">
+          <div class="progress-steps">
+            <span data-stage="downloading">Download / Load</span>
+            <span data-stage="preparing">Audio Prep</span>
+            <span data-stage="transcribing">Transcribe</span>
+            <span data-stage="analyzing_audio">Audio Signals</span>
+            <span data-stage="picking_clips">Pick Clips</span>
+          </div>
+          <div class="inline-actions">
+            <button id="btn-back-progress" class="btn btn-ghost btn-sm" type="button">← Back</button>
+            <button id="btn-cancel-job" class="btn btn-danger-outline btn-sm" type="button">Cancel Job</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 3: Clip Studio Workspace -->
+    <section id="view-workspace" class="workspace hidden">
+      <aside class="clip-sidebar">
+        <div class="sidebar-header">
+          <div>
+            <h2 id="job-video-title">Video Title</h2>
+            <p id="job-video-meta" class="meta-line">—</p>
+          </div>
+          <button id="btn-new-video" class="btn btn-ghost btn-sm" type="button">← Back</button>
+        </div>
+        <div id="category-filter-bar" class="category-filter-bar"></div>
+        <div id="content-analysis-summary" class="content-analysis-summary hidden"></div>
+        <div id="batch-clip-actions" class="batch-clip-actions hidden">
+          <button id="btn-select-all-clips" class="btn btn-ghost btn-sm" type="button">Select All</button>
+          <button id="btn-export-checked" class="btn btn-primary btn-sm" type="button">Export Selected (0)</button>
+          <button id="btn-download-bundle" class="btn btn-ghost btn-sm" type="button" title="Download clips, SRTs, chapters &amp; report as ZIP">ZIP</button>
+        </div>
+        <div id="clip-list" class="clip-list"></div>
+        <div class="repick-box">
+          <label for="repick-input">Re-pick moments</label>
+          <div class="repick-row">
+            <input id="repick-input" type="text" placeholder='e.g. "funny moments"' />
+            <button id="btn-repick" class="btn btn-ghost btn-sm" type="button">Go</button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="stage-column">
+        <div id="captions-only-bar" class="captions-only-bar hidden">
+          <div>
+            <span class="eyebrow" style="margin-bottom: 2px;">Captions Only Mode</span>
+            <strong id="co-video-title">Video</strong>
+            <span id="co-video-meta" class="meta-line" style="display:inline; margin-left: 8px;">—</span>
+          </div>
+          <button id="btn-new-video-co" class="btn btn-ghost btn-sm" type="button">← Back</button>
+        </div>
+
+        <div id="empty-clip-state" class="empty-panel hidden">
+          <p>Select a clip from the left to preview, edit captions, and export.</p>
+        </div>
+
+        <div id="active-clip-editor" class="editor-grid">
+          <!-- Left: Video & Live 9:16 Caption Preview -->
+          <div class="preview-pane">
+            <div class="preview-label-row">
+              <span>Preview</span>
+              <span id="preview-crop-label" class="crop-tag-inline">16:9 Landscape (1920×1080)</span>
+            </div>
+            <div class="preview-stage" id="preview-stage">
+              <video id="clip-video" controls preload="metadata"></video>
+              <iframe id="yt-preview" class="hidden" title="YouTube Clip Preview" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+              <div class="crop-guide" id="crop-guide" aria-hidden="true">
+                <div class="crop-box" id="crop-box">
+                  <div id="watermark-preview" class="watermark-preview hidden"></div>
+                  <div id="caption-preview" class="caption-preview"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Audio Signal Timeline -->
+            <div id="signal-timeline-wrap" class="signal-timeline-wrap">
+              <div class="signal-legend">
+                <span>Audio Signals</span>
+                <span class="legend-items">
+                  <i class="dot dot-raised"></i> Raised voice
+                  <i class="dot dot-laugh"></i> Laughter
+                  <i class="dot dot-silence"></i> Silence
+                </span>
+              </div>
+              <div id="signal-timeline" class="signal-timeline" title="Click anywhere to seek"></div>
+            </div>
+
+            <div id="full-video-strip" class="full-video-strip hidden">
+              Full video preserved — original length &amp; aspect ratio
+            </div>
+
+            <div id="trim-bar" class="trim-bar">
+              <div class="trim-inputs">
+                <div class="trim-field">
+                  <label for="trim-start">Start (s)</label>
+                  <input id="trim-start" type="number" step="0.1" min="0" />
+                </div>
+                <div class="trim-field">
+                  <label for="trim-end">End (s)</label>
+                  <input id="trim-end" type="number" step="0.1" min="0" />
+                </div>
+                <div class="trim-field">
+                  <label>Duration</label>
+                  <div id="trim-duration" class="mono-readout">0.0s</div>
+                </div>
+              </div>
+              <div class="trim-buttons">
+                <button id="btn-set-start-now" class="btn btn-ghost btn-sm" type="button">Start = Playhead</button>
+                <button id="btn-set-end-now" class="btn btn-ghost btn-sm" type="button">End = Playhead</button>
+                <button id="btn-preview-clip" class="btn btn-ghost btn-sm" type="button">Play Range</button>
+                <button id="btn-save-trim" class="btn btn-ghost btn-sm" type="button">Save Trim</button>
+                <button id="btn-download-full-video" class="btn btn-ghost btn-sm hidden" type="button">Download Full Video</button>
+                <button id="btn-copy-yt-clip" class="btn btn-ghost btn-sm hidden" type="button">Copy YT Link</button>
+                <a id="btn-open-yt-clip" class="btn btn-ghost btn-sm hidden" href="#" target="_blank" rel="noopener">Open on YouTube</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Tabbed Inspector -->
+          <div class="inspector-pane">
+            <div class="inspector-tabs" role="tablist" aria-label="Clip editor panels">
+              <button id="itab-clip" class="itab active" role="tab" aria-selected="true" type="button">Clip &amp; Export</button>
+              <button id="itab-effects" class="itab" role="tab" aria-selected="false" type="button">Edit &amp; Effects</button>
+              <button id="itab-captions" class="itab" role="tab" aria-selected="false" type="button">Captions</button>
+              <button id="itab-cuts" class="itab" role="tab" aria-selected="false" type="button">Audio &amp; Cuts</button>
+              <button id="itab-transcript" class="itab" role="tab" aria-selected="false" type="button">Transcript</button>
+            </div>
+
+            <!-- Tab: Clip & Export -->
+            <div id="ipanel-clip" class="ipanel">
+              <div class="clip-score-row">
+                <span id="clip-score-badge" class="score-badge">—</span>
+                <span id="clip-category-badge" class="category-badge">Highlight</span>
+                <select id="clip-category-select" aria-label="Clip category" style="width:auto;padding:3px 8px;font-size:11.5px;">
+                  <option value="Funny">Funny</option>
+                  <option value="Emotional">Emotional</option>
+                  <option value="Sad">Sad</option>
+                  <option value="Angry">Angry</option>
+                  <option value="Motivational">Motivational</option>
+                  <option value="Shocking">Shocking</option>
+                  <option value="Educational">Educational</option>
+                  <option value="Debate">Debate</option>
+                  <option value="Storytime">Storytime</option>
+                  <option value="Action">Action</option>
+                  <option value="Roast">Roast</option>
+                  <option value="Heartwarming">Heartwarming</option>
+                  <option value="Insightful">Insightful</option>
+                  <option value="Highlight">Highlight</option>
+                </select>
+                <span id="clip-status-label" class="status-text">Active</span>
+              </div>
+              <label for="clip-title-input">Clip Title</label>
+              <input id="clip-title-input" class="title-input" type="text" placeholder="Clip title" />
+              <label for="clip-description-input" style="margin-top: 8px;">Clip Description</label>
+              <textarea id="clip-description-input" rows="2" placeholder="AI-generated clip summary &amp; mood" style="margin-bottom: 8px;"></textarea>
+              <div class="style-grid" style="margin-bottom: 8px;">
+                <div>
+                  <label for="clip-aspect-ratio">Export Aspect Ratio</label>
+                  <select id="clip-aspect-ratio">
+                    <option value="16:9" selected>16:9 Landscape</option>
+                    <option value="9:16">9:16 Vertical</option>
+                    <option value="1:1">1:1 Square</option>
+                    <option value="4:5">4:5 Portrait</option>
+                    <option value="original">Original Aspect</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="clip-crop-position">Smart Framing</label>
+                  <select id="clip-crop-position">
+                    <option value="auto" selected>Auto (Subject Track)</option>
+                    <option value="center">Center</option>
+                    <option value="left">Left Focus</option>
+                    <option value="right">Right Focus</option>
+                  </select>
+                </div>
+              </div>
+              <p id="clip-reason" class="reason-text"></p>
+
+              <label class="checkbox-row">
+                <input id="chk-burn-captions" type="checkbox" checked />
+                <span>Burn in ASS captions &amp; logo watermark</span>
+              </label>
+
+              <div class="action-row plot-primary-stack">
+                <button id="btn-export-clip" class="btn btn-export-plot btn-lg" type="button">Export &amp; Download Plot</button>
+                <button id="btn-download-full-source" class="btn btn-download-full" type="button">Download Full Video</button>
+              </div>
+              <div class="action-row plot-secondary-actions">
+                <button id="btn-keep-clip" class="btn btn-keep" type="button">Keep</button>
+                <button id="btn-discard-clip" class="btn btn-discard" type="button">Discard</button>
+              </div>
+              <div class="inline-actions" style="margin-top: 8px;">
+                <button id="btn-dl-srt" class="btn btn-ghost btn-sm" type="button">Download .SRT</button>
+                <button id="btn-dl-vtt" class="btn btn-ghost btn-sm" type="button">Download .VTT</button>
+                <button id="btn-copy-chapters" class="btn btn-ghost btn-sm" type="button">Copy Chapters</button>
+              </div>
+
+              <div id="export-progress-note" class="export-note hidden"></div>
+
+              <!-- Plot Title -->
+              <div class="sub-block">
+                <div class="sub-block-head">
+                  <h3>Social Title</h3>
+                  <div class="inline-actions">
+                    <button id="btn-gen-meta" class="btn btn-ghost btn-sm" type="button">Generate</button>
+                    <button id="btn-copy-meta" class="btn btn-ghost btn-sm" type="button">Copy Title</button>
+                  </div>
+                </div>
+                <input id="meta-title" type="text" placeholder="Click Generate for a punchy social title" />
+              </div>
+
+              <div id="clip-exports-list" class="sub-block hidden">
+                <h3>Exported from this clip</h3>
+                <ul id="clip-exports-ul" class="export-links"></ul>
+              </div>
+            </div>
+
+            <!-- Tab: Edit, Effects & Copyright Safety -->
+            <div id="ipanel-effects" class="ipanel hidden">
+              <div class="style-grid" style="margin-bottom: 12px;">
+                <div>
+                  <label for="fx-visual">Visual Filter &amp; Color Grade</label>
+                  <select id="fx-visual">
+                    <option value="none">None (Natural)</option>
+                    <option value="cinematic">Cinematic Contrast</option>
+                    <option value="warm_gold">Warm Gold (Grand Line)</option>
+                    <option value="cool_ocean">Cool Ocean Blue</option>
+                    <option value="vibrant">Vibrant Pop</option>
+                    <option value="noir">Noir Black &amp; White</option>
+                    <option value="vignette">Soft Vignette</option>
+                    <option value="zoom_pulse">Dynamic Zoom Pulse</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="fx-speed">Playback Speed</label>
+                  <select id="fx-speed">
+                    <option value="0.75">0.75x (Slow-Mo)</option>
+                    <option value="1" selected>1.0x (Normal)</option>
+                    <option value="1.15">1.15x (Snappy)</option>
+                    <option value="1.25">1.25x (Fast)</option>
+                    <option value="1.5">1.5x (Turbo)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="fx-fade-in">Fade In (<span id="fx-fade-in-val">0.0</span>s)</label>
+                  <input id="fx-fade-in" type="range" min="0" max="2.5" step="0.25" value="0" />
+                </div>
+                <div>
+                  <label for="fx-fade-out">Fade Out (<span id="fx-fade-out-val">0.0</span>s)</label>
+                  <input id="fx-fade-out" type="range" min="0" max="2.5" step="0.25" value="0" />
+                </div>
+              </div>
+
+              <label for="fx-gain">Audio Volume Boost (<span id="fx-gain-val">0</span> dB)</label>
+              <input id="fx-gain" type="range" min="-9" max="9" step="1" value="0" style="margin-bottom: 12px;" />
+
+              <div class="sub-block" style="margin-top: 4px;">
+                <h3 style="margin-bottom: 8px;">Audio Polish &amp; Copyright / Guideline Safety</h3>
+                <label class="checkbox-row">
+                  <input id="fx-studio-sound" type="checkbox" />
+                  <span>Studio Sound (AI-style noise reduction + -14 LUFS loudness)</span>
+                </label>
+                <label class="checkbox-row">
+                  <input id="fx-safety-clean" type="checkbox" checked />
+                  <span>Auto Safety Clean (Mask profanity/risk words in captions &amp; mute audio)</span>
+                </label>
+                <label class="checkbox-row">
+                  <input id="fx-copyright-remix" type="checkbox" />
+                  <span>Copyright-Safe Remix (Subtle transformative speed/EQ/tint polish)</span>
+                </label>
+              </div>
+
+              <div class="inline-actions" style="margin-top: 12px;">
+                <button id="btn-save-effects" class="btn btn-primary btn-sm" type="button">Save Edit &amp; Effects</button>
+              </div>
+            </div>
+
+            <!-- Tab: Captions & Style -->
+            <div id="ipanel-captions" class="ipanel hidden">
+              <!-- Presets Bar -->
+              <div class="preset-bar">
+                <select id="editor-preset-select" aria-label="Load preset"></select>
+                <button id="btn-apply-preset" class="btn btn-ghost btn-sm" type="button">Apply</button>
+                <button id="btn-save-preset" class="btn btn-ghost btn-sm" type="button">Save As…</button>
+                <button id="btn-delete-preset" class="btn btn-danger-outline btn-sm" type="button">Del</button>
+              </div>
+
+              <div class="style-grid">
+                <div>
+                  <label for="cap-style">Caption Style</label>
+                  <select id="cap-style">
+                    <option value="highlight">Word-by-word Highlight</option>
+                    <option value="popin">Bold Pop-In</option>
+                    <option value="minimal">Clean Minimal</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="cap-font">Font</label>
+                  <select id="cap-font"></select>
+                </div>
+                <div>
+                  <label for="cap-position">Position</label>
+                  <select id="cap-position">
+                    <option value="bottom">Bottom</option>
+                    <option value="middle">Middle</option>
+                    <option value="top">Top</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="cap-size">Font Size (<span id="cap-size-val">68</span>)</label>
+                  <input id="cap-size" type="range" min="32" max="110" step="2" value="68" />
+                </div>
+                <div>
+                  <label for="cap-margin">Vertical Margin (<span id="cap-margin-val">220</span>)</label>
+                  <input id="cap-margin" type="range" min="60" max="620" step="10" value="220" />
+                </div>
+                <div>
+                  <label for="cap-wpl">Words / Line</label>
+                  <input id="cap-wpl" type="number" min="1" max="10" value="4" />
+                </div>
+              </div>
+
+              <div class="color-row">
+                <label class="color-pick">
+                  <span>Text</span>
+                  <input id="cap-color-primary" type="color" value="#ffffff" />
+                </label>
+                <label class="color-pick">
+                  <span>Highlight</span>
+                  <input id="cap-color-highlight" type="color" value="#f59e0b" />
+                </label>
+                <label class="color-pick">
+                  <span>Outline</span>
+                  <input id="cap-color-outline" type="color" value="#111111" />
+                </label>
+                <label class="checkbox-row compact">
+                  <input id="cap-uppercase" type="checkbox" checked />
+                  <span>UPPERCASE</span>
+                </label>
+              </div>
+
+              <!-- Watermark -->
+              <div class="sub-block">
+                <div class="sub-block-head">
+                  <h3>Watermark</h3>
+                  <label class="checkbox-row compact" style="margin: 0;">
+                    <input id="wm-enabled" type="checkbox" />
+                    <span>Enable</span>
+                  </label>
+                </div>
+                <div class="wm-grid">
+                  <input id="wm-text" type="text" placeholder="@yourhandle" />
+                  <select id="wm-position">
+                    <option value="top-right">Top Right</option>
+                    <option value="top-left">Top Left</option>
+                    <option value="bottom-right">Bottom Right</option>
+                    <option value="bottom-left">Bottom Left</option>
+                  </select>
+                  <label class="inline-range" title="Opacity">
+                    <span>Opacity</span>
+                    <input id="wm-opacity" type="range" min="0.15" max="1" step="0.05" value="0.7" />
+                  </label>
+                </div>
+              </div>
+
+              <!-- Word-level Caption Editor -->
+              <div class="sub-block">
+                <div class="sub-block-head">
+                  <h3>Caption Words</h3>
+                  <div class="inline-actions">
+                    <button id="btn-save-captions" class="btn btn-primary btn-sm" type="button">Save Changes</button>
+                  </div>
+                </div>
+                <p class="field-hint" style="margin-bottom: 8px;">Click any word to jump the preview; edit text inline to fix transcription typos. Highlighted reddish chips are detected filler words.</p>
+                <div id="word-editor" class="word-editor"></div>
+              </div>
+            </div>
+
+            <!-- Tab: Audio & Cuts -->
+            <div id="ipanel-cuts" class="ipanel hidden">
+              <div class="sub-block" style="border-top: 0; padding-top: 0; margin-top: 0;">
+                <h3>Detected Audio Signals in Clip</h3>
+                <div id="clip-signals-summary" class="signals-summary"></div>
+              </div>
+
+              <div class="sub-block">
+                <h3>Automatic Jump Cuts (Synced Captions)</h3>
+                <p class="field-hint" style="margin-bottom: 12px;">Removes dead air and hesitation fillers during export and automatically remaps ASS caption timestamps so subtitles stay in exact sync.</p>
+
+                <label class="checkbox-row">
+                  <input id="cut-silences" type="checkbox" />
+                  <span>Automatically cut long silences</span>
+                </label>
+
+                <div class="style-grid" style="margin-bottom: 14px;">
+                  <div>
+                    <label for="cut-min-silence">Min Silence (<span id="cut-min-silence-val">0.65</span>s)</label>
+                    <input id="cut-min-silence" type="range" min="0.3" max="2.5" step="0.05" value="0.65" />
+                  </div>
+                  <div>
+                    <label for="cut-padding">Edge Padding (<span id="cut-padding-val">0.12</span>s)</label>
+                    <input id="cut-padding" type="range" min="0" max="0.4" step="0.02" value="0.12" />
+                  </div>
+                </div>
+
+                <label class="checkbox-row">
+                  <input id="cut-fillers" type="checkbox" />
+                  <span>Automatically cut filler words (um, uh, er, ah, hmm…)</span>
+                </label>
+
+                <label for="cut-custom-fillers">Extra custom fillers (comma-separated)</label>
+                <input id="cut-custom-fillers" type="text" placeholder="e.g. basically, actually, literally" style="margin-bottom: 14px;" />
+
+                <div class="inline-actions">
+                  <button id="btn-preview-cuts" class="btn btn-ghost btn-sm" type="button">Preview Cut Savings</button>
+                  <button id="btn-save-cuts" class="btn btn-primary btn-sm" type="button">Save Cut Settings</button>
+                </div>
+                <div id="cut-preview-result" class="cut-result hidden"></div>
+              </div>
+            </div>
+
+            <!-- Tab: Full Transcript Search & Custom Clip -->
+            <div id="ipanel-transcript" class="ipanel hidden">
+              <label for="transcript-search">Search Full Transcript</label>
+              <input id="transcript-search" type="search" placeholder="Type any keyword to jump or create a clip…" style="margin-bottom: 10px;" />
+              <div id="transcript-list" class="transcript-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 4: Exported Clips -->
+    <section id="view-exports" class="exports-section hidden">
+      <div class="section-head">
+        <div>
+          <h2>Exported Clips</h2>
+          <p class="meta-line">Saved permanently in <code>data/exports/</code> — kept even after clicking Done.</p>
+        </div>
+        <button id="btn-close-exports" class="btn btn-ghost" type="button">← Back</button>
+      </div>
+      <div id="exports-grid" class="exports-grid"></div>
+    </section>
+
+    <!-- View 5: Keep / Discard History -->
+    <section id="view-history" class="exports-section hidden">
+      <div class="section-head">
+        <div>
+          <h2>Keep &amp; Discard Taste History</h2>
+          <p class="meta-line">Saved in <code>data/state/history.json</code> and passed as few-shot examples when picking future clips.</p>
+        </div>
+        <div class="inline-actions">
+          <button id="btn-clear-history" class="btn btn-danger-outline btn-sm" type="button">Clear All</button>
+          <button id="btn-close-history" class="btn btn-ghost btn-sm" type="button">← Back</button>
+        </div>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+
+    <!-- View 6: Full Content Analysis Report -->
+    <section id="view-analysis" class="exports-section hidden">
+      <div class="section-head">
+        <div>
+          <h2>Full Content Analysis Report</h2>
+          <p class="meta-line">Speech pacing, energy peaks, tone distribution, keywords, and actionable insights across the entire video.</p>
+        </div>
+        <div class="inline-actions">
+          <button id="btn-copy-analysis" class="btn btn-ghost btn-sm" type="button">Copy Report</button>
+          <button id="btn-close-analysis" class="btn btn-ghost btn-sm" type="button">← Back to Studio</button>
+        </div>
+      </div>
+      <div id="analysis-report-body" class="analysis-report-body"></div>
+    </section>
+
+    <!-- View 7: In-App Settings -->
+    <section id="view-settings" class="exports-section hidden">
+      <div class="section-head">
+        <div>
+          <h2>Studio Settings &amp; AI Configuration</h2>
+          <p class="meta-line">Updates <code>.env</code> and applies live without restarting the server.</p>
+        </div>
+        <button id="btn-close-settings" class="btn btn-ghost btn-sm" type="button">← Back</button>
+      </div>
+      <div class="style-grid" style="align-items: start;">
+      <form id="form-settings" class="analysis-card">
+        <div class="style-grid">
+          <div>
+            <label for="set-llm-provider">LLM Provider</label>
+            <select id="set-llm-provider">
+              <option value="heuristic">PlotDrop Local Smart Engine (Built-in, No Key Needed)</option>
+              <option value="openai">OpenAI</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="anthropic">Anthropic Claude</option>
+              <option value="ollama">Ollama (Local)</option>
+              <option value="openai_compatible">OpenAI-Compatible (Groq / OpenRouter)</option>
+            </select>
+          </div>
+          <div>
+            <label for="set-llm-model">LLM Model</label>
+            <input id="set-llm-model" type="text" placeholder="e.g. gpt-4o-mini or gemini-2.0-flash" />
+          </div>
+          <div>
+            <label for="set-llm-key">API Key</label>
+            <input id="set-llm-key" type="password" placeholder="Leave blank to keep existing key" autocomplete="off" />
+          </div>
+          <div>
+            <label for="set-llm-base">Base URL (optional)</label>
+            <input id="set-llm-base" type="text" placeholder="e.g. http://localhost:11434" />
+          </div>
+          <div>
+            <label for="set-whisper-model">Whisper Model</label>
+            <select id="set-whisper-model">
+              <option value="tiny">tiny (fastest)</option>
+              <option value="base">base (balanced)</option>
+              <option value="small">small (accurate)</option>
+              <option value="medium">medium (high accuracy)</option>
+              <option value="large-v3">large-v3 (best)</option>
+            </select>
+          </div>
+          <div>
+            <label for="set-export-preset">FFmpeg Speed Preset</label>
+            <select id="set-export-preset">
+              <option value="ultrafast">ultrafast</option>
+              <option value="superfast">superfast</option>
+              <option value="veryfast">veryfast</option>
+              <option value="fast">fast</option>
+              <option value="medium">medium</option>
+            </select>
+          </div>
+        </div>
+        <label class="checkbox-row" style="margin-top: 12px;">
+          <input id="set-use-gpu" type="checkbox" checked />
+          <span>Enable Hardware GPU H.264 Acceleration when available (<span id="set-gpu-detected" class="meta-line" style="display:inline;">checking…</span>)</span>
+        </label>
+        <label class="checkbox-row" style="margin-top: 8px;">
+          <input id="set-auto-rotate" type="checkbox" checked />
+          <span>Auto-select &amp; rotate AI configuration after each processed video</span>
+        </label>
+        <div class="inline-actions" style="margin-top: 14px;">
+          <button id="btn-test-llm" class="btn btn-ghost" type="button">Test AI Connection</button>
+          <button class="btn btn-primary" type="submit">Save &amp; Apply Settings</button>
+        </div>
+        <div id="settings-test-result" class="cut-result hidden" style="margin-top: 10px;"></div>
+      </form>
+
+      <div class="analysis-card">
+        <div class="cas-head">
+          <h3 style="margin:0;">AI Rotation Pool (Auto-Rotates Per Video)</h3>
+          <button id="btn-add-ai-profile" class="btn btn-ghost btn-sm" type="button">+ Add AI</button>
+        </div>
+        <p class="meta-line" style="margin-bottom: 10px;">Active profile automatically advances to the next enabled AI after each video completes.</p>
+        <div id="ai-rotation-list" class="transcript-list" style="max-height: 280px;"></div>
+      </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="studio-footer">
+    <div class="footer-inner">
+      <div>
+        <strong>PlotDrop — One Piece Edition</strong> · Local-First AI Video Clip &amp; Content Analysis Studio
+        <div class="footer-sub">Supports YouTube, web URLs, uploads &amp; local disk videos · Auto 1440p → 1080p → 720p · 16:9, 9:16, 1:1, 4:5 &amp; Original · Temp files auto-cleaned on Done.</div>
+      </div>
+      <div class="footer-contact">
+        <span>Need help or custom features?</span>
+        <a href="mailto:utkarshsolunke@gmail.com">utkarshsolunke@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

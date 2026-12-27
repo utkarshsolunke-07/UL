@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Environment & secrets
+.env
+.env.local
+
+# Runtime media & local state (never commit large videos or user data)
+data/temp/
+data/exports/
+data/state/
+*.mp4
+*.mkv
+*.webm
+*.mov
+*.wav
+*.mp3
+*.m4a
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
